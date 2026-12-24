@@ -12,6 +12,8 @@ import android.media.AudioTrack;
 import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.animation.OvershootInterpolator;
+import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -28,6 +30,7 @@ public class KeyboardService extends InputMethodService {
     private static final int[] RED = {0xFFF4544E, 0xFFB82723};
 
     private final List<Button> letters = new ArrayList<>();
+    private LinearLayout board;
     private boolean shift = false;
     private boolean sound = true;
     private AudioTrack pop, thud, ding;
@@ -48,7 +51,20 @@ public class KeyboardService extends InputMethodService {
         super.onDestroy();
     }
 
-    // Builds a short bubble-like sound that glides from one pitch to another.
+    // Rows bounce up one after another each time the keyboard opens.
+    @Override
+    public void onStartInputView(EditorInfo info, boolean restarting) {
+        super.onStartInputView(info, restarting);
+        if (restarting || board == null) return;
+        for (int i = 0; i < board.getChildCount(); i++) {
+            View row = board.getChildAt(i);
+            row.setAlpha(0f);
+            row.setTranslationY(dp(40));
+            row.animate().alpha(1f).translationY(0).setStartDelay(i * 45L)
+                    .setDuration(260).setInterpolator(new OvershootInterpolator()).start();
+        }
+    }
+
     private AudioTrack tone(double from, double to, int millis) {
         int rate = 22050;
         short[] data = new short[rate * millis / 1000];
@@ -75,6 +91,12 @@ public class KeyboardService extends InputMethodService {
 
     private void feedback(View v, AudioTrack track) {
         v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+        // Jelly bounce: squash, then spring back.
+        v.animate().cancel();
+        v.setScaleX(1.15f);
+        v.setScaleY(0.82f);
+        v.animate().scaleX(1f).scaleY(1f).setDuration(220)
+                .setInterpolator(new OvershootInterpolator(4f)).start();
         if (!sound) return;
         track.stop();
         track.reloadStaticData();
@@ -86,6 +108,7 @@ public class KeyboardService extends InputMethodService {
         letters.clear();
         shift = false;
         LinearLayout root = new LinearLayout(this);
+        board = root;
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(0xFFFFDB7A);
         root.setPadding(dp(3), dp(6), dp(3), dp(6));
@@ -123,6 +146,7 @@ public class KeyboardService extends InputMethodService {
     private LinearLayout newRow(LinearLayout root) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(android.view.Gravity.CENTER);
+        row.setClipChildren(false);
         root.addView(row);
         return row;
     }
@@ -134,7 +158,6 @@ public class KeyboardService extends InputMethodService {
         return d;
     }
 
-    // A side layer under a top layer; pressing moves the top down.
     private Drawable cap(int[] colour, int top, int depth) {
         LayerDrawable layers = new LayerDrawable(new Drawable[]{box(colour[1]), box(colour[0])});
         layers.setLayerInset(0, 0, top, 0, 0);
@@ -180,6 +203,7 @@ public class KeyboardService extends InputMethodService {
         for (Button key : letters) {
             String s = key.getText().toString();
             key.setText(on ? s.toUpperCase(Locale.ROOT) : s.toLowerCase(Locale.ROOT));
+            key.animate().rotationXBy(360).setDuration(300).start();
         }
     }
 }
