@@ -20,6 +20,7 @@ jobs:
       - run: gradle assembleDebug --no-daemon
       - run: cp app/build/outputs/apk/debug/app-debug.apk SimpleKeyboard.apk
       - run: cp drawing/build/outputs/apk/debug/drawing-debug.apk ARDrawing.apk
-      - run: gh release create "build-${{ github.run_number }}" SimpleKeyboard.apk ARDrawing.apk --title "Build ${{ github.run_number }}" --notes "Debug APKs: Simple Keyboard + AR Drawing"
+      - run: |
+          gh release create "build-${{ github.run_number }}" SimpleKeyboard.apk ARDrawing.apk --title "Build ${{ github.run_number }}" --notes "Debug APKs - Simple Keyboard and AR Drawing"
         env:
           GH_TOKEN: ${{ github.token }}
